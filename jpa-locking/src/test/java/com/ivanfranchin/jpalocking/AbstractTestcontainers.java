@@ -13,10 +13,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 public abstract class AbstractTestcontainers {
 
   private static final PostgreSQLContainer postgreSQLContainer =
-      new PostgreSQLContainer("postgres:18.4");
+      new PostgreSQLContainer("postgres:19.0");
 
   private static final MySQLContainer mySQLContainer =
-      new MySQLContainer("mysql:9.7.1")
+      new MySQLContainer("mysql:9.7.4")
           .withUrlParam("characterEncoding", "UTF-8")
           .withUrlParam("serverTimezone", "UTC");
 

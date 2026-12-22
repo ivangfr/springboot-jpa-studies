@@ -49,11 +49,11 @@ public class PartnerVoucherCodeController {
     return PartnerResponse.from(partner);
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/{partnerId}")
-  public PartnerResponse deletePartner(@PathVariable Long partnerId) {
+  public void deletePartner(@PathVariable Long partnerId) {
     Partner partner = partnerService.validateAndGetPartner(partnerId);
     partnerService.deletePartner(partner);
-    return PartnerResponse.from(partner);
   }
 
   @Transactional

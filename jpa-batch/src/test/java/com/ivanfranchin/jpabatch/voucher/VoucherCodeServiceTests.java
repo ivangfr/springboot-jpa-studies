@@ -16,12 +16,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(SpringExtension.class)
 @Import(VoucherCodeService.class)
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.jdbc.batch_size=10")
-class VoucherCodeServiceTest {
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.jdbc.batch_size=2")
+class VoucherCodeServiceTests {
 
   @MockitoBean private VoucherCodeRepository voucherCodeRepository;
 
@@ -64,7 +63,6 @@ class VoucherCodeServiceTest {
 
   @Test
   void deleteVoucherCodesShouldDeleteInBatchesOfBatchSize() {
-    ReflectionTestUtils.setField(voucherCodeService, "batchSize", 2);
     Partner partner = new Partner();
     VoucherCode c1 = new VoucherCode(partner, "c1");
     VoucherCode c2 = new VoucherCode(partner, "c2");

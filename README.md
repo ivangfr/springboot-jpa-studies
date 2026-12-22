@@ -114,7 +114,7 @@ docker compose up -d
   docker compose down -v
   ```
 
-## Running tests
+## Running Tests
 
 - In a terminal, make sure you are in the `springboot-jpa-studies` root folder;
 

@@ -17,18 +17,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.RestClientException;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 @Slf4j
-@AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class PlayerControllerTest extends AbstractTestcontainers {
+class PlayerControllerTests extends AbstractTestcontainers {
 
-  @Autowired private TestRestTemplate testRestTemplate;
+  @Autowired private RestTestClient restTestClient;
 
   @Test
   void testStarsRedemption() throws InterruptedException {
@@ -123,17 +122,22 @@ class PlayerControllerTest extends AbstractTestcontainers {
     return () -> {
       try {
         barrier.await();
-        StarCollectionRequest request = new StarCollectionRequest(numStars);
-        String url = String.format(API_PLAYERS_ID_STARS_URL, playerId);
-        testRestTemplate.postForEntity(url, request, PlayerResponse.class);
-      } catch (RestClientException e) {
-        log.warn("collectStars failed for player {}: {}", playerId, e.getMessage());
-        errorCounter.incrementAndGet();
+        restTestClient
+            .post()
+            .uri(String.format(API_PLAYERS_ID_STARS_URL, playerId))
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(new StarCollectionRequest(numStars))
+            .exchange()
+            .expectStatus()
+            .isOk();
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         throw new RuntimeException(e);
       } catch (java.util.concurrent.BrokenBarrierException e) {
         throw new RuntimeException(e);
+      } catch (AssertionError e) {
+        log.warn("collectStars failed for player {}: {}", playerId, e.getMessage());
+        errorCounter.incrementAndGet();
       }
       return null;
     };
@@ -144,44 +148,71 @@ class PlayerControllerTest extends AbstractTestcontainers {
     return () -> {
       try {
         barrier.await();
-        String url = String.format(API_PLAYERS_ID_LIVES_URL, playerId);
-        testRestTemplate.postForEntity(url, null, PlayerResponse.class);
-      } catch (RestClientException e) {
-        log.warn("redeemStars failed for player {}: {}", playerId, e.getMessage());
-        errorCounter.incrementAndGet();
+        restTestClient
+            .post()
+            .uri(String.format(API_PLAYERS_ID_LIVES_URL, playerId))
+            .exchange()
+            .expectStatus()
+            .isOk();
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         throw new RuntimeException(e);
       } catch (java.util.concurrent.BrokenBarrierException e) {
         throw new RuntimeException(e);
+      } catch (AssertionError e) {
+        log.warn("redeemStars failed for player {}: {}", playerId, e.getMessage());
+        errorCounter.incrementAndGet();
       }
       return null;
     };
   }
 
   private void setupGame(int numLives) {
-    GameSetupRequest gameSetupRequest = new GameSetupRequest(numLives);
-    testRestTemplate.postForEntity(API_GAMES_URL, gameSetupRequest, GameResponse.class);
+    restTestClient
+        .post()
+        .uri(API_GAMES_URL)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(new GameSetupRequest(numLives))
+        .exchange()
+        .expectStatus()
+        .isCreated()
+        .returnResult(GameResponse.class)
+        .getResponseBody();
   }
 
   private GameResponse getGameInfo() {
-    ResponseEntity<GameResponse> responseEntity =
-        testRestTemplate.getForEntity(API_GAMES_URL, GameResponse.class);
-    return responseEntity.getBody();
+    return restTestClient
+        .get()
+        .uri(API_GAMES_URL)
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .returnResult(GameResponse.class)
+        .getResponseBody();
   }
 
   private PlayerResponse createPlayer(String username) {
-    CreatePlayerRequest createPlayerRequest = new CreatePlayerRequest(username);
-    ResponseEntity<PlayerResponse> responseEntity =
-        testRestTemplate.postForEntity(API_PLAYERS_URL, createPlayerRequest, PlayerResponse.class);
-    return responseEntity.getBody();
+    return restTestClient
+        .post()
+        .uri(API_PLAYERS_URL)
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(new CreatePlayerRequest(username))
+        .exchange()
+        .expectStatus()
+        .isCreated()
+        .returnResult(PlayerResponse.class)
+        .getResponseBody();
   }
 
   private PlayerResponse getPlayerInfo(Long playerId) {
-    String url = String.format(API_PLAYERS_ID_URL, playerId);
-    ResponseEntity<PlayerResponse> responseEntity =
-        testRestTemplate.getForEntity(url, PlayerResponse.class);
-    return responseEntity.getBody();
+    return restTestClient
+        .get()
+        .uri(String.format(API_PLAYERS_ID_URL, playerId))
+        .exchange()
+        .expectStatus()
+        .isOk()
+        .returnResult(PlayerResponse.class)
+        .getResponseBody();
   }
 
   private static final String API_GAMES_URL = "/api/games";

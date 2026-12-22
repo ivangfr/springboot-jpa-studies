@@ -30,35 +30,33 @@ public class VoucherCodeBatchProcessing {
 
   public List<VoucherCode> saveInBatch(List<VoucherCode> voucherCodes) {
     Session session = entityManager.unwrap(Session.class);
-    session.doWork(
-        connection -> {
-          connection.setAutoCommit(false);
+    session.doWork(connection -> {
+      connection.setAutoCommit(false);
 
-          try (PreparedStatement ps =
-              connection.prepareStatement(
-                  "INSERT INTO voucher_codes (code, deleted, partner_id) VALUES (?, ?, ?)")) {
+      try (PreparedStatement ps =
+          connection.prepareStatement(
+              "INSERT INTO voucher_codes (code, deleted, partner_id) VALUES (?, ?, ?)")) {
 
-            int counter = 0;
-            for (VoucherCode voucherCode : voucherCodes) {
-              ps.setString(1, voucherCode.getCode());
-              ps.setBoolean(2, voucherCode.isDeleted());
-              ps.setLong(3, voucherCode.getPartner().getId());
-              ps.addBatch();
+        int counter = 0;
+        for (VoucherCode voucherCode : voucherCodes) {
+          ps.setString(1, voucherCode.getCode());
+          ps.setBoolean(2, voucherCode.isDeleted());
+          ps.setLong(3, voucherCode.getPartner().getId());
+          ps.addBatch();
 
-              if (++counter % batchSize == 0) {
-                ps.executeBatch();
-              }
-            }
-
-            ps.executeBatch(); // insert remaining records
-            connection.commit();
-
-          } catch (BatchUpdateException e) {
-            log.info(
-                "Batch insertion has managed to process {} entries", e.getUpdateCounts().length);
-            throw e;
+          if (++counter % batchSize == 0) {
+            ps.executeBatch();
           }
-        });
+        }
+
+        ps.executeBatch(); // insert remaining records
+        connection.commit();
+
+      } catch (BatchUpdateException e) {
+        log.info("Batch insertion has managed to process {} entries", e.getUpdateCounts().length);
+        throw e;
+      }
+    });
     return voucherCodes;
   }
 }
