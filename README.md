@@ -17,7 +17,7 @@ On [ivangfr.github.io](https://ivangfr.github.io), I have compiled my Proof-of-C
 ## Project Overview
 
 ```mermaid
-graph TB
+graph LR
     subgraph "springboot-jpa-studies"
         JpaBatch["jpa-batch<br/>(Port 8081)"]
         JpaLocking["jpa-locking<br/>(Port 8082)"]
